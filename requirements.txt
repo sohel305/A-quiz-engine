@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+alembic
+pydantic
+pydantic-settings
+pymupdf
+google-generativeai
+python-multipart
+python-dotenv
+aiofiles

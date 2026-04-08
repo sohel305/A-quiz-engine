@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peblo Quiz Engine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0e1a;
+            --card-dark: #111622;
+            --card-light: #1e2433;
+            --text-main: #ffffff;
+            --text-muted: #8a91aa;
+            --border-color: #2a3143;
+            --primary-grad: linear-gradient(135deg, #4866ff 0%, #7b4cf6 100%);
+            --primary-grad-hover: linear-gradient(135deg, #5874ff 0%, #8b5ef6 100%);
+            --accent-blue: #4866ff;
+            --success: #00c48c;
+            --warning: #ffb020;
+            --danger: #ff4d4f;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Typography */
+        h1, h2, h3 { font-family: 'Syne', sans-serif; margin-bottom: 0.5rem; }
+        .gradient-text {
+            background: var(--primary-grad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Header */
+        header {
+            padding: 1.5rem 2rem;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .logo-box {
+            background: var(--primary-grad);
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-right: 0.75rem;
+        }
+        .logo-text { font-family: 'Syne', sans-serif; font-size: 1.25rem; font-weight: 700; display: flex; gap: 6px; }
+        .logo-text span { color: var(--accent-blue); }
+
+        /* Generic Container */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 4rem 2rem;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        /* Screens */
+        .screen { display: none; width: 100%; animation: fadeIn 0.4s ease; }
+        .screen.active { display: flex; flex-direction: column; align-items: center; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Buttons */
+        .btn {
+            background: var(--primary-grad);
+            color: white;
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            max-width: 400px;
+        }
+        .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(72, 102, 255, 0.3); background: var(--primary-grad-hover); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-secondary { background: var(--card-light); }
+        .btn-secondary:hover:not(:disabled) { background: #2a3143; box-shadow: none; }
+
+        /* == SCREEN 1: UPLOAD == */
+        .upload-title { font-size: 2.5rem; margin-bottom: 0.5rem; }
+        .upload-subtitle { color: var(--text-muted); margin-bottom: 3rem; font-size: 1.1rem; max-width: 500px; }
+        
+        .drop-zone {
+            background-color: var(--card-dark);
+            border: 2px dashed #2a3143;
+            border-radius: 16px;
+            padding: 3rem;
+            width: 100%;
+            max-width: 500px;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            margin-bottom: 1.5rem;
+        }
+        .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent-blue); background-color: #151b2b; }
+        .drop-zone-icon {
+            width: 48px; height: 48px;
+            background: var(--card-light);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 1rem;
+            font-size: 24px;
+        }
+        .drop-zone-text { font-weight: 600; font-size: 1.1rem; margin-bottom: 0.25rem; }
+        .drop-zone-sub { color: var(--text-muted); font-size: 0.9rem; }
+        
+        .file-list { width: 100%; max-width: 500px; margin-bottom: 1.5rem; text-align: left;}
+        .file-item {
+            background: var(--card-dark);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            border: 1px solid var(--border-color);
+        }
+        .file-remove { color: var(--danger); cursor: pointer; font-weight: bold; }
+        .file-remove:hover { color: #ff7875; }
+
+        .input-group { width: 100%; max-width: 500px; text-align: left; margin-bottom: 2rem; }
+        .input-group label { display: block; color: var(--text-muted); margin-bottom: 0.5rem; font-size: 0.9rem; }
+        .input-group input {
+            width: 100%;
+            background: var(--card-dark);
+            border: 1px solid var(--border-color);
+            color: white;
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-group input:focus { border-color: var(--accent-blue); }
+
+        /* == SCREEN 2: PROCESSING == */
+        .spinner {
+            width: 64px; height: 64px;
+            border: 4px solid var(--card-light);
+            border-top: 4px solid var(--accent-blue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 2rem;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .process-title { font-size: 1.75rem; margin-bottom: 0.5rem; }
+        .process-subtitle { color: var(--text-muted); margin-bottom: 2.5rem; }
+
+        .steps-container { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 1rem; }
+        .step-item {
+            background: var(--card-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.3s;
+            opacity: 0.5;
+        }
+        .step-item.active { opacity: 1; border-color: rgba(72,102,255,0.4); box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .step-item.done { opacity: 1; border-color: var(--success); }
+        
+        .step-num {
+            width: 28px; height: 28px;
+            background: var(--card-light);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 600; font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        .active .step-num { background: rgba(72,102,255,0.2); color: #8ba2ff; }
+        .done .step-num { background: rgba(0,196,140,0.2); color: var(--success); }
+        .step-text { font-weight: 500; }
+
+        /* == SCREEN 3: QUIZ == */
+        .quiz-topbar {
+            width: 100%; max-width: 800px;
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 2rem;
+            padding: 0 1rem;
+        }
+        .badge {
+            padding: 4px 12px; border-radius: 100px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .badge.easy { background: rgba(0,196,140,0.15); color: var(--success); }
+        .badge.medium { background: rgba(255,176,32,0.15); color: var(--warning); }
+        .badge.hard { background: rgba(255,77,79,0.15); color: var(--danger); }
+        .badge.default { background: var(--card-light); color: var(--text-muted); }
+
+        .progress-group { flex-grow: 1; margin: 0 2rem; }
+        .progress-text { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 6px; }
+        .progress-track { height: 6px; background: var(--card-light); border-radius: 3px; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--primary-grad); width: 0%; transition: width 0.3s ease; }
+
+        .score-chip { background: var(--card-light); padding: 6px 16px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; }
+
+        .quiz-card {
+            background: var(--card-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2.5rem;
+            width: 100%; max-width: 800px;
+            text-align: left;
+            position: relative;
+        }
+        .q-meta { display: flex; gap: 10px; margin-bottom: 1.5rem; }
+        .q-text { font-size: 1.5rem; font-family: 'DM Sans', sans-serif; font-weight: 600; margin-bottom: 2rem; line-height: 1.4; }
+
+        .options-grid { display: flex; flex-direction: column; gap: 0.8rem; margin-bottom: 2rem; }
+        .option-btn {
+            background: var(--bg-dark);
+            border: 1px solid var(--border-color);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex; align-items: center; gap: 1rem;
+            font-size: 1rem;
+        }
+        .option-btn:hover { background: var(--card-light); border-color: #3b4256; }
+        .option-btn.selected { border-color: var(--accent-blue); background: rgba(72,102,255,0.08); }
+        
+        .opt-letter {
+            width: 28px; height: 28px;
+            background: var(--card-light);
+            border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.85rem; color: var(--text-muted);
+        }
+        .option-btn.selected .opt-letter { background: var(--accent-blue); color: white; }
+
+        .fill-blank-input {
+            width: 100%; background: var(--bg-dark); border: 1px solid var(--border-color);
+            color: white; padding: 1rem 1.5rem; border-radius: 12px; font-size: 1.1rem;
+            outline: none; margin-bottom: 2rem; transition: border-color 0.2s;
+        }
+        .fill-blank-input:focus { border-color: var(--accent-blue); }
+
+        .feedback-banner {
+            margin-top: 1.5rem; padding: 1rem 1.5rem; border-radius: 12px; font-weight: 500; display: none;
+        }
+        .feedback-banner.correct { background: rgba(0,196,140,0.1); border: 1px solid rgba(0,196,140,0.3); color: var(--success); }
+        .feedback-banner.wrong { background: rgba(255,77,79,0.1); border: 1px solid rgba(255,77,79,0.3); color: var(--danger); }
+
+        .actions { display: flex; gap: 1rem; }
+
+        /* == SCREEN 4: RESULTS == */
+        .score-circle {
+            width: 180px; height: 180px;
+            border-radius: 50%;
+            background: conic-gradient(var(--accent-blue) var(--p, 0%), var(--card-light) 0);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 2rem; position: relative;
+        }
+        .score-circle::before {
+            content: ''; position: absolute; inset: 12px;
+            background: var(--bg-dark); border-radius: 50%;
+        }
+        .score-content { position: relative; z-index: 1; text-align: center; }
+        .score-percent { font-size: 2.5rem; font-weight: 700; font-family: 'Syne', sans-serif;}
+        .score-label { color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .result-title { font-size: 2rem; margin-bottom: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .result-subtitle { color: var(--text-muted); margin-bottom: 3rem; }
+
+        .stats-grid { display: flex; gap: 1rem; justify-content: center; margin-bottom: 3rem; width: 100%; max-width: 500px;}
+        .stat-card {
+            background: var(--card-dark); border: 1px solid var(--border-color);
+            border-radius: 16px; padding: 1.5rem; flex: 1; display: flex; flex-direction: column; align-items: center;
+        }
+        .stat-val { font-size: 1.8rem; font-weight: 700; margin-bottom: 4px; }
+        .stat-label { color: var(--text-muted); font-size: 0.85rem; }
+        .stat-card:nth-child(1) .stat-val { color: var(--success); }
+        .stat-card:nth-child(2) .stat-val { color: var(--danger); }
+        .stat-card:nth-child(3) .stat-val { color: var(--accent-blue); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-text"><div class="logo-box">P</div> Peblo <span>Quiz</span></div>
+    </header>
+
+    <div class="container">
+        <!-- ================= UPLOAD SCREEN ================= -->
+        <section id="screen-upload" class="screen active">
+            <h1 class="upload-title">Upload your <span class="gradient-text">learning materials</span></h1>
+            <p class="upload-subtitle">Upload one or more educational PDFs and we'll generate an adaptive quiz tailored just for you.</p>
+
+            <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+                <div class="drop-zone-icon">📄</div>
+                <div class="drop-zone-text">Drop PDFs here</div>
+                <div class="drop-zone-sub">or click to browse files</div>
+                <input type="file" id="file-input" multiple accept="application/pdf" style="display: none;">
+            </div>
+
+            <div class="file-list" id="file-list"></div>
+
+            <div class="input-group">
+                <label>Your Name / Student ID</label>
+                <input type="text" id="student-id" placeholder="student_001" value="student_001">
+            </div>
+
+            <button class="btn" id="btn-start" disabled onclick="startProcessing()">Start Quiz ✦</button>
+        </section>
+
+
+        <!-- ================= PROCESSING SCREEN ================= -->
+        <section id="screen-processing" class="screen">
+            <div class="spinner"></div>
+            <h2 class="process-title">Processing your PDFs...</h2>
+            <p class="process-subtitle">This may take a moment while we extract and analyze the content.</p>
+
+            <div class="steps-container">
+                <div class="step-item active" id="step-1">
+                    <div class="step-num">1</div>
+                    <div class="step-text">Uploading & extracting PDF content</div>
+                </div>
+                <div class="step-item" id="step-2">
+                    <div class="step-num">2</div>
+                    <div class="step-text">Chunking text into segments</div>
+                </div>
+                <div class="step-item" id="step-3">
+                    <div class="step-num">3</div>
+                    <div class="step-text">Generating quiz questions with AI</div>
+                </div>
+                <div class="step-item" id="step-4">
+                    <div class="step-num">4</div>
+                    <div class="step-text">Building your adaptive quiz</div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ================= QUIZ SCREEN ================= -->
+        <section id="screen-quiz" class="screen" style="padding-top: 2rem;">
+            <div class="quiz-topbar">
+                <div class="badge easy" id="ui-difficulty">EASY</div>
+                <div class="progress-group">
+                    <div class="progress-text" id="ui-progress-text">Question 1 of 3</div>
+                    <div class="progress-track">
+                        <div class="progress-bar" id="ui-progress-bar" style="width: 33%;"></div>
+                    </div>
+                </div>
+                <div class="score-chip" id="ui-live-score">Score: 0</div>
+            </div>
+
+            <div class="quiz-card">
+                <div class="q-meta">
+                    <span class="badge default" id="ui-qtype">Multiple Choice</span>
+                    <span style="color:var(--accent-blue); font-size:0.9rem; font-weight:600;" id="ui-topic">shapes</span>
+                </div>
+                
+                <h2 class="q-text" id="ui-qtext">How many sides does a triangle have?</h2>
+
+                <div id="ui-options-container" class="options-grid">
+                    <!-- Injected by JS -->
+                </div>
+
+                <div class="actions">
+                    <button class="btn btn-secondary" id="btn-submit-ans" style="flex: 1;" onclick="submitAnswer()">Submit Answer</button>
+                    <button class="btn" id="btn-next-q" style="display:none; flex: 1;" onclick="nextQuestion()">Next Question ➔</button>
+                </div>
+
+                <div class="feedback-banner" id="ui-feedback"></div>
+            </div>
+        </section>
+
+
+        <!-- ================= RESULTS SCREEN ================= -->
+        <section id="screen-results" class="screen">
+            <div class="score-circle" id="ui-score-circle" style="--p:80%">
+                <div class="score-content">
+                    <div class="score-percent" id="ui-final-percent">80%</div>
+                    <div class="score-label">Score</div>
+                </div>
+            </div>
+            
+            <h1 class="result-title" id="ui-result-title">🎉 Excellent Work!</h1>
+            <p class="result-subtitle" id="ui-result-sub">You have a strong grasp of the material.</p>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-val" id="ui-stat-correct">8</div>
+                    <div class="stat-label">Correct</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-val" id="ui-stat-wrong">2</div>
+                    <div class="stat-label">Incorrect</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-val" id="ui-stat-diff" style="text-transform: capitalize;">Medium</div>
+                    <div class="stat-label">Final Level</div>
+                </div>
+            </div>
+
+            <button class="btn" onclick="location.reload()">Take Another Quiz ✦</button>
+        </section>
+
+    </div>
+
+    <!-- MAIN JAVASCRIPT LOGIC -->
+    <script>
+        const BASE_URL = "http://127.0.0.1:8000";
+        let selectedFiles = [];
+        let sourceIds = [];
+        let currentQuestion = null;
+        let questionCount = 0;
+        
+        let stats = { correct: 0, wrong: 0, finalDiff: 'easy' };
+        let currentSelectedValue = null;
+
+        /* ========== UI NAVIGATION ========== */
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        /* ========== SCREEN 1: UPLOAD LOGIC ========== */
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const fileListUI = document.getElementById('file-list');
+        const btnStart = document.getElementById('btn-start');
+
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault(); dropZone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+        fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+        function handleFiles(files) {
+            for (let f of files) {
+                if (f.type === 'application/pdf') {
+                    if (!selectedFiles.find(x => x.name === f.name)) selectedFiles.push(f);
+                }
+            }
+            renderFiles();
+        }
+
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            renderFiles();
+        }
+
+        function renderFiles() {
+            fileListUI.innerHTML = '';
+            selectedFiles.forEach((file, index) => {
+                fileListUI.innerHTML += `
+                    <div class="file-item">
+                        <span>📄 ${file.name}</span>
+                        <span class="file-remove" onclick="removeFile(${index})">✕</span>
+                    </div>
+                `;
+            });
+            btnStart.disabled = selectedFiles.length === 0;
+        }
+
+        /* ========== SCREEN 2: PIPELINE LOGIC ========== */
+        async function startProcessing() {
+            const studentId = document.getElementById('student-id').value || "student_001";
+            if(selectedFiles.length === 0) return;
+            
+            showScreen('screen-processing');
+            sourceIds = [];
+
+            try {
+                // Step 1 & 2: Ingest all files
+                setStep(1, 'active');
+                for (let file of selectedFiles) {
+                    const formData = new FormData();
+                    formData.append("file", file);
+                    const res = await fetch(`${BASE_URL}/ingest`, { method: "POST", body: formData });
+                    if(!res.ok) throw new Error("Upload failed");
+                    const data = await res.json();
+                    sourceIds.push(data.source_id);
+                }
+                setStep(1, 'done');
+                setStep(2, 'done'); // chunking happens during ingest
+
+                // Step 3: Generate Quiz
+                setStep(3, 'active');
+                for (let sid of sourceIds) {
+                    await fetch(`${BASE_URL}/quiz/generate-quiz`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ source_id: sid, regenerate: false })
+                    });
+                }
+                setStep(3, 'done');
+
+                // Step 4: Fetch First Question
+                setStep(4, 'active');
+                const stdId = document.getElementById('student-id').value || "student_001";
+                const res = await fetch(`${BASE_URL}/quiz/next?student_id=${stdId}`);
+                const qdata = await res.json();
+                setStep(4, 'done');
+
+                if(!qdata.done && qdata.question) {
+                    setTimeout(() => startQuizSession(qdata.question, qdata.current_difficulty), 800);
+                } else {
+                    alert('No questions were generated.');
+                    location.reload();
+                }
+
+            } catch(e) {
+                console.error(e);
+                alert("An error occurred during processing. Is the backend running?");
+                location.reload();
+            }
+        }
+
+        function setStep(num, status) {
+            const el = document.getElementById(`step-${num}`);
+            if(status === 'active') el.className = 'step-item active';
+            if(status === 'done') el.className = 'step-item done';
+        }
+
+        /* ========== SCREEN 3: QUIZ LOGIC ========== */
+        function startQuizSession(firstQuestion, initialDifficulty) {
+            stats = { correct: 0, wrong: 0, finalDiff: initialDifficulty };
+            questionCount = 1;
+            currentQuestion = firstQuestion;
+            showScreen('screen-quiz');
+            loadQuestion(initialDifficulty);
+        }
+
+        function loadQuestion(current_difficulty) {
+            const q = currentQuestion;
+            const isLast = questionCount >= 20;
+            
+            // Topbar
+            document.getElementById('ui-progress-text').innerText = `Question ${questionCount} of 20`;
+            document.getElementById('ui-progress-bar').style.width = `${(questionCount / 20) * 100}%`;
+            document.getElementById('ui-live-score').innerText = `Score: ${stats.correct}`;
+            
+            const diffBadge = document.getElementById('ui-difficulty');
+            diffBadge.className = `badge ${current_difficulty}`;
+            diffBadge.innerText = current_difficulty.toUpperCase();
+
+            // Meta
+            let typeLabel = q.question_type === 'MCQ' ? 'Multiple Choice' : q.question_type === 'true_false' ? 'True / False' : 'Fill in Blank';
+            document.getElementById('ui-qtype').innerText = typeLabel;
+            document.getElementById('ui-topic').innerText = q.topic || 'General';
+            document.getElementById('ui-qtext').innerText = q.question_text;
+
+            // Options
+            const optContainer = document.getElementById('ui-options-container');
+            optContainer.innerHTML = '';
+            currentSelectedValue = null;
+
+            if (q.question_type === 'fill_blank') {
+                optContainer.innerHTML = `<input type="text" class="fill-blank-input" id="fill-input" placeholder="Type your answer here..." oninput="currentSelectedValue = this.value">`;
+            } else {
+                const letters = ['A', 'B', 'C', 'D'];
+                (q.options || []).forEach((opt, idx) => {
+                    const l = letters[idx] || '';
+                    optContainer.innerHTML += `
+                        <button class="option-btn" onclick="selectOption(this, '${opt.replace(/'/g, "\\'")}')">
+                            <div class="opt-letter">${l}</div>
+                            <div class="opt-text">${opt}</div>
+                        </button>
+                    `;
+                });
+            }
+
+            // Reset buttons
+            document.getElementById('btn-submit-ans').style.display = 'block';
+            document.getElementById('btn-next-q').style.display = 'none';
+            document.getElementById('btn-next-q').innerText = isLast ? 'Finish Quiz ➔' : 'Next Question ➔';
+            document.getElementById('ui-feedback').style.display = 'none';
+        }
+
+        window.selectOption = function(el, val) {
+            document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+            el.classList.add('selected');
+            currentSelectedValue = val;
+        }
+
+        async function submitAnswer() {
+            if (!currentSelectedValue) return;
+
+            const q = currentQuestion;
+            const stdId = document.getElementById('student-id').value || "student_001";
+
+            document.getElementById('btn-submit-ans').style.display = 'none';
+            
+            try {
+                const res = await fetch(`${BASE_URL}/answer/submit-answer`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        student_id: stdId,
+                        question_id: q.question_id,
+                        selected_answer: currentSelectedValue
+                    })
+                });
+                const data = await res.json();
+                
+                const banner = document.getElementById('ui-feedback');
+                banner.style.display = 'block';
+                
+                if (data.is_correct) {
+                    banner.className = 'feedback-banner correct';
+                    banner.innerText = "✓ Correct! " + data.message;
+                    stats.correct++;
+                } else {
+                    banner.className = 'feedback-banner wrong';
+                    banner.innerText = "✕ Incorrect. " + data.message;
+                    stats.wrong++;
+                }
+                stats.finalDiff = data.new_difficulty;
+
+                // Real-time badge update
+                const diffBadge = document.getElementById('ui-difficulty');
+                diffBadge.className = `badge ${stats.finalDiff}`;
+                diffBadge.innerText = stats.finalDiff.toUpperCase();
+
+            } catch (e) {
+                console.error(e);
+            }
+
+            document.getElementById('btn-next-q').style.display = 'block';
+        }
+
+        async function nextQuestion() {
+            if (questionCount >= 20) {
+                showResults();
+                return;
+            }
+            
+            const stdId = document.getElementById('student-id').value || "student_001";
+            try {
+                const res = await fetch(`${BASE_URL}/quiz/next?student_id=${stdId}`);
+                const qdata = await res.json();
+                
+                if (qdata.done || !qdata.question) {
+                    showResults();
+                } else {
+                    questionCount++;
+                    currentQuestion = qdata.question;
+                    loadQuestion(qdata.current_difficulty);
+                }
+            } catch (e) {
+                console.error(e);
+                showResults();
+            }
+        }
+
+        /* ========== SCREEN 4: RESULTS LOGIC ========== */
+        function showResults() {
+            showScreen('screen-results');
+            
+            const total = questionCount;
+            const percent = total > 0 ? Math.round((stats.correct / total) * 100) : 0;
+            
+            document.getElementById('ui-score-circle').style.setProperty('--p', `${percent}%`);
+            document.getElementById('ui-final-percent').innerText = `${percent}%`;
+            
+            document.getElementById('ui-stat-correct').innerText = stats.correct;
+            document.getElementById('ui-stat-wrong').innerText = stats.wrong;
+            document.getElementById('ui-stat-diff').innerText = stats.finalDiff;
+
+            const titleObj = document.getElementById('ui-result-title');
+            const subObj = document.getElementById('ui-result-sub');
+
+            if (percent >= 80) {
+                titleObj.innerHTML = "🎉 Excellent Work!";
+                subObj.innerText = "You have a strong grasp of the material.";
+            } else if (percent >= 60) {
+                titleObj.innerHTML = "👍 Good Job!";
+                subObj.innerText = "You're getting there. Keep practicing to master it.";
+            } else {
+                titleObj.innerHTML = "📚 Keep Practicing!";
+                subObj.innerText = "Review the material and try again to improve.";
+            }
+        }
+    </script>
+</body>
+</html>
